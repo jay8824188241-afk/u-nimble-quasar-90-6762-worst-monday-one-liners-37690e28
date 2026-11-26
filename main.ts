@@ -1,4 +1,4 @@
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 // The entry: one original worst-Monday one-liner. Fixed text, no randomness,
@@ -32,6 +32,16 @@ function main(): void {
   if (lines[0].length > 280) {
     throw new Error("self-check failed: entry must be a one-liner of at most 280 characters");
   }
+  // The entry contains multi-byte characters (an em-dash), so character
+  // length and byte length differ; verify the file's byte length too, so an
+  // encoding slip cannot silently change the submitted bytes.
+  const writtenBytes = statSync(outPath).size;
+  if (writtenBytes !== Buffer.byteLength(entry, "utf8")) {
+    throw new Error(
+      `self-check failed: entry.txt is ${writtenBytes} bytes, expected ${Buffer.byteLength(entry, "utf8")}`
+    );
+  }
+  console.log(`wrote ${outPath}: ${lines[0].length} characters, ${writtenBytes} bytes, one line`);
 }
 
 main();
